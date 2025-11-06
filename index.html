@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeScout - Find Hidden Gems</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- Base & Theme --- */
+        :root {
+            --bg-dark: #121212;
+            --bg-medium: #1e1e1e;
+            --bg-light: #2a2a2a;
+            --text-primary: #E0E0E0;
+            --text-secondary: #B3B3B3;
+            /* Vibe Colors */
+            --accent-primary: #10B981; /* A cool green */
+            --accent-secondary: #3B82F6; /* A nice blue */
+            
+            /* Background Gradient Colors */
+            --bg-grad-1: #0f0c29;
+            --bg-grad-2: #302b63;
+            --bg-grad-3: #24243e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            height: 100%; 
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Animated Gradient Background */
+            background: linear-gradient(-45deg, var(--bg-grad-1), var(--bg-grad-2), var(--bg-grad-3));
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            overflow-x: hidden;
+            min-height: 100%; 
+            position: relative; /* Needed for background icon */
+            
+            /* --- CURSOR FIX 1: Hide default cursor --- */
+            cursor: none;
+        }
+        
+        /* Keyframes for the background animation */
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        /* --- NEW: Background "Breathing" Icon --- */
+        .background-icon-wrapper {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: -1; /* Behind all content */
+            filter: blur(20px); /* Makes it very soft */
+            animation: slowPulse 8s infinite ease-in-out;
+        }
+        
+        .background-icon-wrapper svg {
+            width: 50vw;
+            height: 50vh;
+            max-width: 500px;
+            max-height: 500px;
+            fill: var(--accent-primary);
+        }
+        
+        @keyframes slowPulse {
+            0% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.05;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.1);
+                opacity: 0.08;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.05;
+            }
+        }
+        /* --- End Background Icon --- */
+
+
+        /* --- VIBE CURSOR CSS --- */
+        .cursor-dot,
+        .cursor-outline {
+            pointer-events: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            opacity: 1;
+            transition: transform 0.1s linear, opacity 0.3s ease-in-out;
+            z-index: 9999;
+        }
+        
+        .cursor-hidden {
+            opacity: 0;
+        }
+
+        @media (hover: none) {
+            .cursor-dot,
+            .cursor-outline {
+                display: none !important;
+            }
+            body {
+                cursor: auto !important;
+            }
+        }
+
+        .cursor-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-secondary); 
+        }
+
+        .cursor-outline {
+            width: 30px;
+            height: 30px;
+            border: 2px solid var(--accent-secondary);
+        }
+
+        /* --- Navigation --- */
+        nav {
+            width: 100%;
+            max-width: 1000px;
+            padding: 0.5rem 0 1.5rem 0;
+            text-align: left;
+            z-index: 10; /* Make sure nav is above background icon */
+        }
+
+        nav .nav-btn {
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            margin-right: 0.5rem;
+            cursor: pointer;
+            
+            /* Glassmorphism Effect */
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            
+            color: var(--text-secondary);
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        
+        nav .nav-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--text-secondary);
+        }
+
+        nav .nav-btn.active {
+            color: var(--accent-primary);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+
+        /* --- Page Containers --- */
+        .page {
+            display: none;
+            width: 100%;
+            flex-grow: 1; /* This makes the page fill the available space */
+            flex-direction: column;
+            align-items: center;
+            z-index: 10; /* Make sure content is above background icon */
+        }
+
+        .page.active {
+            display: flex; 
+        }
+
+
+        /* --- Header --- */
+        .header {
+            width: 100%;
+            max-width: 1000px;
+            padding: 1rem 0;
+            text-align: left;
+        }
+
+        .header-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 1px;
+        }
+
+        /* --- Main Content --- */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            padding-bottom: 5rem; 
+        }
+
+        .headline {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            /* Cool gradient text effect */
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
+            /* Subtle slide-in animation */
+            animation: fadeInUp 1s ease-out;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .sub-headline {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 3rem;
+            animation: fadeInUp 1s ease-out 0.2s;
+            animation-fill-mode: forwards;
+            opacity: 0; /* Start hidden for animation */
+        }
+
+        /* --- AI Interaction Section --- */
+        .ai-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            animation: fadeInUp 1s ease-out 0.4s;
+            animation-fill-mode: forwards;
+            opacity: 0; /* Start hidden for animation */
+        }
+
+        .mood-input {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1rem;
+            
+            /* Glassmorphism Effect */
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            
+            color: var(--text-primary);
+            border-radius: 12px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .mood-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .mood-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            /* Accent Glow */
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+        }
+
+        .find-music-btn {
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ffffff;
+            background: var(--accent-primary);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer; 
+            transition: all 0.3s ease;
+            /* Button Shadow */
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .find-music-btn:hover {
+            background: linear-gradient(90deg, var(--accent-primary), #10c991);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        .find-music-btn:active {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .find-music-btn.loading {
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.02); opacity: 0.9; }
+        }
+
+        /* --- Response Area --- */
+        #response-area {
+            width: 100%;
+            min-height: 100px;
+            background-color: transparent; 
+            border-radius: 12px;
+            padding: 0; 
+            margin-top: 1.5rem;
+            text-align: left;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            display: none; 
+            border: none; 
+        }
+        
+        /* Result Card Styling */
+        #response-area .result-card {
+             /* Glassmorphism + Gradient Border */
+             background: rgba(255, 255, 255, 0.05);
+             backdrop-filter: blur(10px);
+             -webkit-backdrop-filter: blur(10px);
+             border-radius: 12px;
+             padding: 1.5rem;
+             border: 1px solid transparent;
+             position: relative;
+             overflow: hidden;
+        }
+        
+        /* Animated Gradient Border */
+        #response-area .result-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 12px; 
+            padding: 1px; 
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-mask: 
+                linear-gradient(#fff 0 0) content-box, 
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: destination-out; 
+            mask-composite: exclude; 
+            z-index: -1;
+            animation: spin 3s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #response-area.visible {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        /* Typing indicator */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            padding: 1.5rem; 
+        }
+        .typing-indicator span {
+            height: 8px;
+            width: 8px;
+            margin: 0 2px;
+            background-color: var(--text-secondary);
+            border-radius: 50%;
+            display: inline-block;
+            animation: bounce 1.4s infinite both;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: 0.0s; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+        
+        /* Styling for AI-generated content */
+        #response-area h3 {
+            color: var(--text-primary);
+            font-size: 1.5rem; 
+            margin-bottom: 0.5rem;
+        }
+        
+        #response-area > .result-card > p {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+        
+        /* "Dummy Model" Review Card */
+        .dummy-review {
+            /* Glassmorphism for review card */
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        /* NEW: Hover effect for review */
+        .dummy-review:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-secondary);
+        }
+        
+        .dummy-review p {
+            font-style: italic;
+            color: var(--text-primary);
+        }
+        .dummy-review .user-name {
+            font-style: normal;
+            font-weight: 700;
+            color: var(--accent-secondary);
+            display: block;
+            margin-top: 0.5rem;
+        }
+        
+        /* Google Maps link style */
+        .map-link {
+            display: inline-block;
+            background-color: var(--accent-secondary);
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 0.5rem;
+            transition: all 0.2s ease;
+        }
+        .map-link:hover {
+            opacity: 0.8;
+            transform: translateY(-2px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Responsive Design --- */
+        @media (max-width: 600px) {
+            body { padding: 1rem; }
+            .headline { font-size: 2.5rem; }
+            .sub-headline { font-size: 1rem; }
+        }
+
+        /* --- About Page Styling --- */
+        #about-content {
+            justify-content: center; 
+            max-width: 600px;
+            text-align: left;
+            /* Glassmorphism for the page content */
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 12px;
+            animation: fadeIn 0.5s ease-out;
+        }
+        #about-content h1 { 
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
+        }
+        #about-content h2 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            margin-top: 2rem;
+        }
+        #about-content p { 
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+        
+        /* Testimonial Card for "Dummy Models" */
+        .testimonial-card {
+            background-color: var(--bg-medium);
+            border: 1px solid var(--bg-light);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        /* NEW: Hover effect for testimonial */
+        .testimonial-card:hover {
+            transform: scale(1.02);
+            border-color: var(--accent-primary);
+        }
+        
+        .testimonial-card p {
+            font-size: 1.1rem;
+            color: var(--text-primary);
+            font-style: italic;
+        }
+        .testimonial-card .user-name {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--accent-secondary);
+            margin-top: 1rem;
+            font-style: normal;
+        }
+
+        /* Vibe Tags for About Page */
+        .vibe-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+        }
+        .vibe-tag {
+            background-color: var(--bg-medium);
+            border: 1px solid var(--bg-light);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        /* NEW: Hover effect for tags */
+        .vibe-tag:hover {
+            background-color: var(--accent-primary);
+            color: var(--bg-dark);
+            transform: scale(1.05);
+        }
+
+         @media (max-width: 600px) {
+            #about-content { padding: 1rem; }
+            #about-content h1 { font-size: 2.5rem; }
+            #about-content h2 { font-size: 1.5rem; }
+            #about-content p { font-size: 1rem; }
+         }
+         
+        /* --- Footer --- */
+        footer {
+            width: 100%;
+            max-width: 1000px;
+            padding: 2rem 0 1rem 0;
+            margin-top: 3rem; /* Push footer down */
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            z-index: 10;
+        }
+        footer p {
+            margin: 0.25rem;
+        }
+
+
+    </style>
+</head>
+<body>
+
+    <!-- NEW: Background SVG Map Pin -->
+    <div class="background-icon-wrapper">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512">
+            <!--!Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.-->
+            <path d="M215.7 499.2C267 435 384 279.4 384 192C384 86 298 0 192 0S0 86 0 192c0 87.4 117 243 168.3 307.2c12.3 15.3 35.1 15.3 47.4 0zM192 256c-35.3 0-64-28.7-64-64s28.7-64 64-64s64 28.7 64 64s-28.7 64-64 64z"/>
+        </svg>
+    </div>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+    
+    <!-- Navigation Bar -->
+    <nav>
+        <button class="nav-btn active" data-page="home">Scout</button>
+        <button class="nav-btn" data-page="about">About</button>
+    </nav>
+    
+    <!-- Page 1 (Home) -->
+    <div id="home" class="page active">
+        <header class="header">
+            <span class="header-title">VibeScout</span>
+        </header>
+
+        <main class="main-content">
+            <h1 class="headline">Find Your Spot.</h1>
+            <p class="sub-headline">Tell our AI your current vibe, and we'll find a hidden gem to match.</p>
+
+            <section class="ai-section">
+                <input type="text" id="vibe-input" class="mood-input" placeholder="Enter a vibe (e.g., cozy cafe, quiet park)">
+                <button id="find-spot-btn" class="find-music-btn">Find Spot</button>
+                
+                <div id="response-area"></div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- Page 2 (About) -->
+    <div id="about" class="page">
+        <div id="about-content">
+            <h1>About VibeScout</h1>
+            <p>VibeScout is an AI-powered discovery tool. Instead of searching for "restaurants" or "parks," you search for *vibes*. Tell our AI agent you're looking for a "quiet place to read" or a "lively spot for street food," and it will find a prototype location that matches your feeling.</p>
+
+            <h2>Our Unique Vibe</h2>
+            <p>Traditional map apps are functional. VibeScout is emotional. We are prototyping a new way to explore your city based on feeling, not just function. By leveraging a generative AI agent, we can provide creative, curated suggestions that go beyond simple category searches.</p>
+        
+            <h2>Vibe Inspiration</h2>
+            <p>Our AI can understand almost anything, but here are some popular vibes to get you started:</p>
+            <div class="vibe-tags">
+                <span class="vibe-tag">Quiet place to read</span>
+                <span class="vibe-tag">Best puchkas</span>
+                <span class="vibe-tag">Cozy cafe vibe</span>
+                <span class="vibe-tag">Historic chai stall</span>
+                <span class="vibe-tag">Romantic sunset spot</span>
+                <span class="vibe-tag">Good for studying</span>
+                <span class="vibe-tag">Lively street art</span>
+            </div>
+
+            <h2>What Our Users Are Saying</h2>
+            
+            <div class="testimonial-card">
+                <p>"I typed in 'rainy day' and it found a 'hidden library nook' I never knew about. The reviews from other users were spot on!"</p>
+                <p class="user-name">- Alex (Dummy User)</p>
+            </div>
+            
+            <div class="testimonial-card">
+                <p>"A map app based on *vibes* instead of just 'restaurants'? Genius. This is the prototype I've been waiting for."</p>
+                <p class="user-name">- Maya (Dummy Model)</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Global Footer -->
+    <footer>
+        <p>A Vibe Coding Prototype by Team [YOUR TEAM NAME]</p>
+        <p>[Member 1] • [Member 2] • [Member 3] • [Member 4]</p>
+    </footer>
+
+
+    <script>
+        // Wait for the DOM to be fully loaded
+        document.addEventListener("DOMContentLoaded", function() {
+            
+            // --- PAGE NAVIGATION LOGIC ---
+            const navButtons = document.querySelectorAll(".nav-btn");
+            const pages = document.querySelectorAll(".page");
+
+            navButtons.forEach(button => {
+                button.addEventListener("click", () => {
+                    const targetPageId = button.dataset.page; 
+                    navButtons.forEach(btn => btn.classList.remove("active"));
+                    button.classList.add("active");
+                    pages.forEach(page => page.classList.remove("active"));
+                    document.getElementById(targetPageId).classList.add("active");
+                });
+            });
+
+            // --- VIBE CURSOR JS ---
+            const cursorDot = document.querySelector(".cursor-dot");
+            const cursorOutline = document.querySelector(".cursor-outline");
+
+            window.addEventListener("mousemove", function (e) {
+                cursorDot.style.left = e.clientX + 'px';
+                cursorDot.style.top = e.clientY + 'px';
+                cursorOutline.style.left = e.clientX + 'px';
+                cursorOutline.style.top = e.clientY + 'px';
+            });
+            document.addEventListener("mouseleave", () => {
+                cursorDot.classList.add("cursor-hidden");
+                cursorOutline.classList.add("cursor-hidden");
+            });
+            document.addEventListener("mouseenter", () => {
+                cursorDot.classList.remove("cursor-hidden");
+                cursorOutline.classList.remove("cursor-hidden");
+            });
+            
+            // --- Get elements ---
+            const findBtn = document.getElementById("find-spot-btn");
+            const vibeInput = document.getElementById("vibe-input");
+            const responseArea = document.getElementById("response-area");
+
+            // --- Cursor hide on input focus ---
+            vibeInput.addEventListener("focus", () => {
+                cursorDot.classList.add("cursor-hidden");
+                cursorOutline.classList.add("cursor-hidden");
+            });
+            vibeInput.addEventListener("blur", () => {
+                cursorDot.classList.remove("cursor-hidden");
+                cursorOutline.classList.remove("cursor-hidden");
+            });
+
+            // --- Click listeners ---
+            findBtn.addEventListener("click", getAiResponse);
+            vibeInput.addEventListener("keypress", function(event) {
+                if (event.key === "Enter") {
+                    getAiResponse();
+                }
+            });
+
+            // --- AI Agent (Gemini API) ---
+            async function fetchWithBackoff(apiUrl, payload, retries = 3, delay = 1000) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (error) {
+                    if (retries > 0) {
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        return fetchWithBackoff(apiUrl, payload, retries - 1, delay * 2);
+                    } else {
+                        console.error("AI request failed after multiple retries:", error);
+                        throw error;
+                    }
+                }
+            }
+
+            function showLoadingIndicator() {
+                responseArea.classList.add("visible");
+                responseArea.innerHTML = `
+                    <div class="typing-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                `;
+            }
+            
+            // --- (FIX) FUNCTION TO BUILD HTML FROM JSON ---
+            function buildHtmlFromResult(data) {
+                
+                // 1. Create the placeholder URL.
+                const imageName = encodeURIComponent(data.locationName).replace(/%20/g, '+');
+                const imageUrl = `https://placehold.co/600x300/${(data.colorBg || '1e1e1e')}/${(data.colorText || 'E0E0E0')}?text=${imageName}`;
+                
+                // 2. Create the Google Maps URL
+                const mapQuery = encodeURIComponent(`${data.locationName} ${data.city}`).replace(/%20/g, '+');
+                const mapUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
+
+                // 2. Build the HTML string (REMOVED THE IMG TAG)
+                const html = `
+                <div class="result-card">
+                    <img src="${imageUrl}" alt="Prototype Image" class="fake-map-image">
+                    <h3>${data.locationName}</h3>
+                    <p>${data.description}</p>
+                    <a href="${mapUrl}" target="_blank" class="map-link">View on Google Maps</a>
+                
+                    <div class="dummy-review">
+                        <p>"${data.review1Text}"</p>
+                        <span class="user-name">- ${data.review1User} (Dummy Model)</span>
+                    </div>
+                    <div class="dummy-review">
+                        <p>"${data.review2Text}"</p>
+                        <span class="user-name">- ${data.review2User} (Dummy Model)</span>
+                    </div>
+                </div>
+                `;
+                
+                return html;
+            }
+
+
+            async function getAiResponse() {
+                const vibe = vibeInput.value.trim();
+
+                if (vibe === "") {
+                    responseArea.classList.add("visible");
+                    responseArea.innerHTML = `
+                        <div class="result-card">
+                            <h3>Hmm...</h3>
+                            <p>You didn't tell me your vibe! Try typing "cozy" or "quiet".</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                findBtn.classList.add("loading");
+                findBtn.disabled = true;
+                showLoadingIndicator();
+                cursorDot.classList.add("cursor-hidden");
+                cursorOutline.classList.add("cursor-hidden");
+
+                // --- Call the Gemini API ---
+                const apiKey = "AIzaSyD0U_Tdr0reYbYVM25lV-7gKMTHKvZjF1o"; 
+                const modelName = "gemini-flash-latest";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+
+                // --- (FIX) JSON-BASED SYSTEM PROMPT (NO IMAGE) ---
+                const systemPrompt = `You are 'Kolkata VibeScout', an AI for finding hidden gems in Kolkata, India. A user will give you a vibe (e.g., 'best puchkas' or 'quiet place to read'). 
+                
+                Respond with a REAL, FAMOUS Kolkata location or area (like 'Victoria Memorial', 'Prinsep Ghat', 'College Street', 'a famous stall on Park Street') that matches the vibe. 
+                
+                You must also generate a 1-sentence description, 2 fake 'dummy model' reviews, and a 6-digit hex color code for the placeholder image background (e.g., "1e1e1e") and text (e.g., "E0E0E0") based on the vibe.
+                
+                Respond *only* with a valid JSON object in this *exact* format:
+                {
+                  "locationName": "[Generated Location Name]",
+                  "city": "Kolkata",
+                  "description": "[Generated 1-sentence description]",
+                  "colorBg": "[hex_code_bg]",
+                  "colorText": "[hex_code_text]",
+                  "review1Text": "[Generated fake review text 1]",
+                  "review1User": "[Fake User Name 1 (e.g., Rohan, Priya)]",
+                  "review2Text": "[Generated fake review text 2]",
+                  "review2User": "[Fake User Name 2 (e.g., Anik, Sneha)]"
+                }
+                `;
+                
+                const userQuery = `My current vibe is: "${vibe}"`;
+                const finalPrompt = `${systemPrompt}\n\nUSER VIBE: ${userQuery}`;
+                
+                // --- Payload requests JSON output ---
+                const payload = {
+                    contents: [{
+                        parts: [{ text: finalPrompt }]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                    }
+                };
+                // --- END: NEW PROMPT AND PAYLOAD ---
+
+                try {
+                    const result = await fetchWithBackoff(apiUrl, payload);
+                    const candidate = result.candidates?.[0];
+                    
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        // The AI response is just text, we need to parse it
+                        const jsonText = candidate.content.parts[0].text;
+                        const aiData = JSON.parse(jsonText);
+                        
+                        // NEW: Build the HTML from the JSON data
+                        const aiHtmlResponse = buildHtmlFromResult(aiData);
+                        
+                        responseArea.innerHTML = aiHtmlResponse;
+                    } else {
+                        if (candidate && candidate.finishReason) {
+                            throw new Error(`AI response was blocked. Reason: ${candidate.finishReason}`);
+                        } else {
+                            throw new Error("Invalid response structure from AI.");
+                        }
+                    }
+
+                } catch (error) {
+                    console.error("Error fetching AI response:", error);
+                    let errorMessage = "My circuits are a bit fuzzy right now. Please try again in a moment.";
+                    
+                    if (error.message.includes("400")) {
+                        errorMessage = "Error (400). This often means the API key is invalid or billing is not set up."
+                    } else if (error.message.includes("404")) {
+                        errorMessage = "AI model not found (404). Check the model name."
+                    } else if (error.message.includes("403")) {
+                         errorMessage = "Permission denied (403). This almost always means your API key is not active. Please set up billing in your Google Cloud project."
+                    } else if (error.message.includes("blocked")) {
+                        errorMessage = "The response was blocked by safety settings. Try a different vibe!"
+                    } else if (error.message.includes("JSON")) {
+                        errorMessage = "The AI returned invalid JSON. This is a temporary glitch. Please try again."
+                    }
+                    
+                    // NEW: Display error in the result card
+                    responseArea.innerHTML = `
+                        <div class="result-card">
+                            <h3>Oops!</h3>
+                            <p>${errorMessage}</p>
+                            <p><small>Error: ${error.message}</small></p>
+                        </div>
+                    `;
+                } finally {
+                    findBtn.classList.remove("loading");
+                    findBtn.disabled = false;
+                    
+                    if (document.activeElement !== vibeInput) {
+                        cursorDot.classList.remove("cursor-hidden");
+                        cursorOutline.classList.remove("cursor-hidden");
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>
